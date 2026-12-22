@@ -1,6 +1,7 @@
 """Connection server base class"""
 
 import json
+import re
 from abc import ABC, abstractmethod
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -47,6 +48,83 @@ CONNECTION_NOT_WRITABLE_ERROR = "This connection is not configured for write ope
 WRITE_OPERATION_NOT_ALLOWED_ERROR = "No permission to perform {operation} operation on table {table}."
 WRITE_CONFIRMATION_REQUIRED_ERROR = "Operation not confirmed. To execute write operations, you must set confirmation='CONFIRM_WRITE'."
 UNSUPPORTED_WRITE_OPERATION_ERROR = "Unsupported SQL operation: {operation}. Only INSERT, UPDATE, DELETE are supported."
+BLOCKED_FUNCTION_ERROR = "Query rejected: function '{function}' is not allowed in read-only queries because it can affect the server or other sessions."
+
+# A read-only transaction stops changes to table data, but it does not stop a
+# SELECT that calls a function with side effects outside that data: terminating
+# other sessions, changing server state, taking locks, or reading and writing
+# files on the server. These functions are refused regardless of the "SELECT ..."
+# prefix. Names are matched case-insensitively against each function call in the
+# query. This is a defense-in-depth list; the primary protection is still a
+# least-privilege database account.
+BLOCKED_SELECT_FUNCTIONS = {
+    "postgres": frozenset({
+        # Signalling other backends (denial of service, session disruption)
+        "pg_terminate_backend", "pg_cancel_backend",
+        # Locks that make other sessions wait
+        "pg_advisory_lock", "pg_advisory_lock_shared",
+        "pg_advisory_xact_lock", "pg_advisory_xact_lock_shared",
+        "pg_try_advisory_lock", "pg_try_advisory_lock_shared",
+        "pg_try_advisory_xact_lock", "pg_try_advisory_xact_lock_shared",
+        "pg_advisory_unlock", "pg_advisory_unlock_all", "pg_advisory_unlock_shared",
+        # Server and replication control
+        "pg_reload_conf", "pg_rotate_logfile", "pg_logfile_rotate", "pg_promote",
+        "pg_switch_wal", "pg_switch_xlog", "pg_create_restore_point",
+        "pg_log_backend_memory_contexts",
+        "pg_start_backup", "pg_stop_backup", "pg_backup_start", "pg_backup_stop",
+        "pg_create_physical_replication_slot", "pg_drop_replication_slot",
+        "pg_create_logical_replication_slot",
+        # Reading and writing files / large objects on the server
+        "pg_read_file", "pg_read_binary_file", "pg_ls_dir", "pg_stat_file",
+        "lo_import", "lo_export", "lo_put", "lo_from_bytea",
+        # Changing sequences (allowed inside a read-only transaction)
+        "setval", "nextval",
+    }),
+    "mysql": frozenset({
+        "load_file",
+        "get_lock", "release_lock", "release_all_locks",
+    }),
+    "sqlite": frozenset({
+        "load_extension", "readfile", "writefile", "edit", "fts3_tokenizer",
+    }),
+}
+
+# Strings, quoted identifiers and comments, removed before scanning for function
+# calls so a blocked name inside a literal or comment is not matched.
+_SQL_NOISE_RE = re.compile(
+    r"'(?:[^']|'')*'"          # single-quoted string literals
+    r'|"(?:[^"]|"")*"'         # double-quoted identifiers
+    r"|--[^\n]*"               # line comments
+    r"|/\*.*?\*/",             # block comments
+    re.DOTALL,
+)
+# An identifier (optionally schema-qualified) immediately followed by "(".
+_FUNCTION_CALL_RE = re.compile(
+    r"(?:(?P<schema>[a-zA-Z_][a-zA-Z0-9_$]*)\s*\.\s*)?"
+    r"(?P<name>[a-zA-Z_][a-zA-Z0-9_$]*)\s*\(",
+)
+
+
+def find_blocked_functions(sql: str, db_type: str) -> list:
+    """Return blocked side-effecting function names called in a SELECT query.
+
+    Args:
+        sql: The query text.
+        db_type: Database type key into BLOCKED_SELECT_FUNCTIONS.
+
+    Returns:
+        list: Blocked function names found in call position (empty if none).
+    """
+    blocked = BLOCKED_SELECT_FUNCTIONS.get(db_type)
+    if not blocked:
+        return []
+    cleaned = _SQL_NOISE_RE.sub(" ", sql)
+    found = []
+    for match in _FUNCTION_CALL_RE.finditer(cleaned):
+        name = match.group("name").lower()
+        if name in blocked and name not in found:
+            found.append(name)
+    return found
 
 # 获取包信息用于日志命名
 pkg_meta = metadata("mcp-dbutils")
@@ -1207,6 +1285,14 @@ class ConnectionServer:
             raise ConfigurationError(SELECT_ONLY_ERROR)
 
         async with self.get_handler(connection) as handler:
+            # A read-only transaction blocks table changes, but not SELECTs that
+            # call side-effecting functions (terminating sessions, server
+            # control, file access). Refuse that class before running the query.
+            blocked = find_blocked_functions(sql, handler.db_type)
+            if blocked:
+                raise ConfigurationError(
+                    BLOCKED_FUNCTION_ERROR.format(function=blocked[0])
+                )
             result = await handler.execute_query(sql)
             return [types.TextContent(type="text", text=result)]
 
