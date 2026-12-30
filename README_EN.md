@@ -26,7 +26,7 @@ Think of it as a secure bridge between AI systems and your databases, allowing A
 
 ### Key Features
 
-- **Security First**: Strictly read-only operations, no direct database access, isolated connections, on-demand connectivity, automatic timeouts
+- **Security First**: Read-only by default (query tools accept only a single SELECT statement); write operations are opt-in with table-level permissions and explicit confirmation; no direct database access, isolated connections, on-demand connectivity, automatic timeouts
 - **Privacy Safeguards**: Local processing, minimal data exposure, credential protection, sensitive data masking
 - **Multiple Database Support**: Connect to SQLite, MySQL, PostgreSQL with the same interface
 - **Simple Configuration**: Single YAML file for all your database connections

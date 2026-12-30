@@ -63,8 +63,10 @@ flowchart LR
    - No persistent connections that could be exploited
 
 3. **Read-Only Operations**:
-   - Query processor enforces strict SELECT-only operations
-   - No possibility of data modification (no INSERT, UPDATE, DELETE)
+   - Query tools parse SQL with `sqlglot` and accept exactly one read-only statement
+   - Read queries run in read-only transactions with session-level read-only settings
+   - Write operations (INSERT, UPDATE, DELETE) are disabled by default and require explicit `writable: true`, table-level `write_permissions`, and the `CONFIRM_WRITE` confirmation
+   - The strongest protection is a least-privilege database account: use a user with only SELECT privileges for read-only connections
 
 4. **Configuration Separation**:
    - Connection details are isolated in a separate configuration file

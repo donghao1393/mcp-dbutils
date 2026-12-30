@@ -15,28 +15,41 @@ from mcp_dbutils.log import create_logger
 # 创建测试用的 logger
 logger = create_logger("test-mysql-extended", True)  # debug=True 以显示所有日志
 
+
+def _exec_mysql(mcp_config, *statements):
+    """Execute setup statements directly (not through the read-only query path)."""
+    import mysql.connector as mysql_connector
+
+    conn_cfg = dict(mcp_config["connections"]["test_mysql"])
+    conn_cfg.pop("type", None)
+    conn = mysql_connector.connect(**conn_cfg)
+    try:
+        with conn.cursor() as cur:
+            for statement in statements:
+                cur.execute(statement)
+        conn.commit()
+    finally:
+        conn.close()
+
+
 @pytest_asyncio.fixture(autouse=True)
 async def setup_test_table(mysql_db, mcp_config):
     """Create test table before each test"""
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml') as tmp:
-        yaml.dump(mcp_config, tmp)
-        tmp.flush()
-        server = ConnectionServer(config_path=tmp.name)
-        async with server.get_handler("test_mysql") as handler:
-            # Create test table
-            await handler.execute_query("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id INT PRIMARY KEY AUTO_INCREMENT,
-                    name VARCHAR(255),
-                    email VARCHAR(255)
-                )
-            """)
-            # Insert test data
-            await handler.execute_query("""
-                INSERT IGNORE INTO users (id, name, email) VALUES 
-                (1, 'Test User 1', 'test1@example.com'),
-                (2, 'Test User 2', 'test2@example.com')
-            """)
+    _exec_mysql(
+        mcp_config,
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INT PRIMARY KEY AUTO_INCREMENT,
+            name VARCHAR(255),
+            email VARCHAR(255)
+        )
+        """,
+        """
+        INSERT IGNORE INTO users (id, name, email) VALUES
+        (1, 'Test User 1', 'test1@example.com'),
+        (2, 'Test User 2', 'test2@example.com')
+        """,
+    )
     yield
     # Cleanup is handled by the mysql_db fixture
 
@@ -203,23 +216,24 @@ async def test_execute_complex_queries(mysql_db, mcp_config):
             
             # Query with JOIN (assuming a related table exists, otherwise this may fail)
             try:
-                # Create a posts table if it doesn't exist
-                await handler.execute_query("""
+                # Create a posts table if it doesn't exist (direct setup, not the read-only path)
+                _exec_mysql(
+                    mcp_config,
+                    """
                     CREATE TABLE IF NOT EXISTS posts (
                         id INT PRIMARY KEY AUTO_INCREMENT,
                         user_id INT,
                         title VARCHAR(255),
                         FOREIGN KEY (user_id) REFERENCES users(id)
                     )
-                """)
-                
-                # Insert test data
-                await handler.execute_query("""
-                    INSERT IGNORE INTO posts (id, user_id, title) VALUES 
+                    """,
+                    """
+                    INSERT IGNORE INTO posts (id, user_id, title) VALUES
                     (1, 1, 'Test Post 1'),
                     (2, 2, 'Test Post 2')
-                """)
-                
+                    """,
+                )
+
                 # Execute JOIN query
                 result_str = await handler.execute_query(
                     "SELECT u.name, p.title FROM users u JOIN posts p ON u.id = p.user_id ORDER BY u.name"

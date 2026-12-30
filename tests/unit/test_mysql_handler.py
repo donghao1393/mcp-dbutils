@@ -253,9 +253,10 @@ class TestMySQLHandler:
         with patch('mysql.connector.connect', return_value=mock_conn) as mock_connect:
             # Mock cursor to return DDL
             mock_cursor = mock_conn.cursor().__enter__()
-            mock_cursor.fetchone.return_value = {
-                'Create Table': 'CREATE TABLE users (id INT PRIMARY KEY, name VARCHAR(255))'
-            }
+            mock_cursor.fetchone.side_effect = [
+                {'count': 1},
+                {'Create Table': 'CREATE TABLE users (id INT PRIMARY KEY, name VARCHAR(255))'},
+            ]
 
             # Call the method
             result = await handler.get_table_ddl('users')
@@ -263,9 +264,10 @@ class TestMySQLHandler:
             # Verify connection was made
             mock_connect.assert_called_once()
 
-            # Verify the cursor was used correctly
-            mock_cursor.execute.assert_called_once_with('SHOW CREATE TABLE users')
-            mock_cursor.fetchone.assert_called_once()
+            # Verify the cursor was used correctly (existence check + SHOW CREATE TABLE)
+            mock_cursor.execute.assert_any_call('SHOW CREATE TABLE `users`')
+            assert mock_cursor.execute.call_count == 2
+            assert mock_cursor.fetchone.call_count == 2
 
             # Verify the result format
             assert result == 'CREATE TABLE users (id INT PRIMARY KEY, name VARCHAR(255))'
@@ -278,9 +280,9 @@ class TestMySQLHandler:
         """Test getting DDL with no result"""
         # Mock the connector.connect function
         with patch('mysql.connector.connect', return_value=mock_conn) as mock_connect:
-            # Mock cursor to return no DDL
+            # Mock cursor to return no DDL (table exists, SHOW returns nothing)
             mock_cursor = mock_conn.cursor().__enter__()
-            mock_cursor.fetchone.return_value = None
+            mock_cursor.fetchone.side_effect = [{'count': 1}, None]
 
             # Call the method
             result = await handler.get_table_ddl('users')

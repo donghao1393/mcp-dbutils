@@ -26,7 +26,7 @@ Piensa en ello como un puente seguro entre los sistemas de IA y tus bases de dat
 
 ### Características clave
 
-- **Seguridad primero**: Operaciones estrictamente de solo lectura, sin acceso directo a la base de datos, conexiones aisladas, conectividad bajo demanda, tiempos de espera automáticos
+- **Seguridad primero**: Solo lectura por defecto (las herramientas de consulta solo aceptan una única instrucción SELECT); las operaciones de escritura son opcionales, con permisos por tabla y confirmación explícita; sin acceso directo a la base de datos, conexiones aisladas, conectividad bajo demanda, tiempos de espera automáticos
 - **Protecciones de privacidad**: Procesamiento local, exposición mínima de datos, protección de credenciales, enmascaramiento de datos sensibles
 - **Soporte para múltiples bases de datos**: Conéctate a SQLite, MySQL, PostgreSQL con la misma interfaz
 - **Configuración simple**: Un solo archivo YAML para todas tus conexiones de base de datos

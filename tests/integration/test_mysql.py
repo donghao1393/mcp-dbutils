@@ -63,15 +63,14 @@ async def test_execute_query(mysql_db, mcp_config):
 
 @pytest.mark.asyncio
 async def test_non_select_query(mysql_db, mcp_config):
-    """Test executing non-SELECT queries"""
+    """Test that non-SELECT queries are rejected by the read-only validation"""
     with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml') as tmp:
         yaml.dump(mcp_config, tmp)
         tmp.flush()
         server = ConnectionServer(config_path=tmp.name)
         async with server.get_handler("test_mysql") as handler:
-            # 我们现在允许非SELECT查询
-            result = await handler.execute_query("DELETE FROM users")
-            assert result == "Query executed successfully"
+            with pytest.raises(ConnectionHandlerError, match="Only SELECT queries are supported"):
+                await handler.execute_query("DELETE FROM users")
 
 @pytest.mark.asyncio
 async def test_invalid_query(mysql_db, mcp_config):

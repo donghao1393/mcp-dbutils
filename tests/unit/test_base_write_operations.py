@@ -216,7 +216,7 @@ class TestBaseWriteOperations:
         # Create a patch for the internal methods
         with (
             patch.object(connection_server, "_get_sql_type", side_effect=lambda sql: "INSERT"),
-            patch.object(connection_server, "_extract_table_name", side_effect=lambda sql: "users"),
+            patch.object(connection_server, "_extract_table_name", side_effect=lambda sql, *_args: "users"),
             patch.object(connection_server, "_get_config_or_raise", return_value={
                 "type": "mysql",
                 "host": "localhost",
@@ -259,7 +259,7 @@ class TestBaseWriteOperations:
         # Create a patch for the internal methods
         with (
             patch.object(connection_server, "_get_sql_type", side_effect=lambda sql: "UPDATE"),
-            patch.object(connection_server, "_extract_table_name", side_effect=lambda sql: "users"),
+            patch.object(connection_server, "_extract_table_name", side_effect=lambda sql, *_args: "users"),
             patch.object(connection_server, "_get_config_or_raise", return_value={
                 "type": "mysql",
                 "host": "localhost",

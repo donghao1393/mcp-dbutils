@@ -274,26 +274,23 @@ class TestBaseHelpers:
             
     @pytest.mark.asyncio
     async def test_handle_analyze_query_non_select(self, server):
-        """Test _handle_analyze_query with non-SELECT query"""
+        """Test _handle_analyze_query rejects non-SELECT queries"""
         # Mock a handler for testing
         mock_handler = AsyncMock()
         mock_handler.db_type = "test_db"
         mock_handler.explain_query.return_value = "Execution Plan Details"
-        
+
         with patch.object(server, 'get_handler', return_value=AsyncMock(
             __aenter__=AsyncMock(return_value=mock_handler),
-            __aexit__=AsyncMock()
+            __aexit__=AsyncMock(return_value=False)
         )), patch.object(server, '_get_optimization_suggestions', return_value=[]):
-            # Test with INSERT query (should not call execute_query)
-            result = await server._handle_analyze_query("test_connection", "INSERT INTO test VALUES (1, 2)")
-            
-            # Verify explain was called but execute was not
-            mock_handler.explain_query.assert_called_once_with("INSERT INTO test VALUES (1, 2)")
+            # Non-SELECT SQL must be rejected before reaching the handler
+            with pytest.raises(ConfigurationError):
+                await server._handle_analyze_query("test_connection", "INSERT INTO test VALUES (1, 2)")
+
+            # Verify neither explain nor execute ran
+            mock_handler.explain_query.assert_not_called()
             mock_handler.execute_query.assert_not_called()
-            
-            assert len(result) == 1
-            assert result[0].type == "text"
-            assert "INSERT INTO test VALUES (1, 2)" in result[0].text
             
     @pytest.mark.asyncio
     async def test_handle_analyze_query_execution_error(self, server):

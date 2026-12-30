@@ -1,6 +1,7 @@
 """Extended SQLite handler integration tests"""
 
 import os
+import sqlite3
 import tempfile
 
 import pytest
@@ -19,25 +20,24 @@ logger = create_logger("test-sqlite-extended", True)  # debug=True 以显示所�
 @pytest_asyncio.fixture(autouse=True)
 async def setup_test_table(sqlite_db, mcp_config):
     """Create test table before each test"""
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml') as tmp:
-        yaml.dump(mcp_config, tmp)
-        tmp.flush()
-        server = ConnectionServer(config_path=tmp.name)
-        async with server.get_handler("test_sqlite") as handler:
-            # Create test table
-            await handler.execute_query("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id INTEGER PRIMARY KEY,
-                    name TEXT,
-                    email TEXT
-                )
-            """)
-            # Insert test data
-            await handler.execute_query("""
-                INSERT OR IGNORE INTO users (id, name, email) VALUES 
-                (1, 'Test User 1', 'test1@example.com'),
-                (2, 'Test User 2', 'test2@example.com')
-            """)
+    db_path = mcp_config["connections"]["test_sqlite"]["path"]
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY,
+                name TEXT,
+                email TEXT
+            )
+        """)
+        conn.execute("""
+            INSERT OR IGNORE INTO users (id, name, email) VALUES
+            (1, 'Test User 1', 'test1@example.com'),
+            (2, 'Test User 2', 'test2@example.com')
+        """)
+        conn.commit()
+    finally:
+        conn.close()
     yield
     # Cleanup is handled by the sqlite_db fixture
 

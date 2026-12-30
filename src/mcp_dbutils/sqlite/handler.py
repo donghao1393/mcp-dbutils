@@ -6,6 +6,7 @@ import time
 import mcp.types as types
 
 from ..base import ConnectionHandler, ConnectionHandlerError
+from ..sql_guard import SQLValidationError, validate_read_only_sql
 from .config import SQLiteConfig
 
 # 常量定义
@@ -16,6 +17,20 @@ class SQLiteHandler(ConnectionHandler):
     @property
     def db_type(self) -> str:
         return 'sqlite'
+
+    @staticmethod
+    def _quote_identifier(name: str) -> str:
+        """Quote an SQLite identifier (double quotes, inner quotes doubled)."""
+        return '"' + name.replace('"', '""') + '"'
+
+    def _check_table_exists(self, cur, table_name: str) -> None:
+        """Raise if the table (or view) does not exist in the database."""
+        cur.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?",
+            (table_name,),
+        )
+        if not cur.fetchone():
+            raise ConnectionHandlerError(f"Table '{table_name}' doesn't exist")
 
     def __init__(self, config_path: str, connection: str, debug: bool = False):
         """Initialize SQLite handler
@@ -52,10 +67,13 @@ class SQLiteHandler(ConnectionHandler):
         try:
             with sqlite3.connect(self.config.path) as conn:
                 cur = conn.cursor()
-                cur.execute(f"PRAGMA table_info({table_name})")
+                self._check_table_exists(cur, table_name)
+                quoted_table = self._quote_identifier(table_name)
+
+                cur.execute(f"PRAGMA table_info({quoted_table})")
                 columns = cur.fetchall()
 
-                cur.execute(f"PRAGMA index_list({table_name})")
+                cur.execute(f"PRAGMA index_list({quoted_table})")
                 indexes = cur.fetchall()
 
                 return str({
@@ -77,56 +95,48 @@ class SQLiteHandler(ConnectionHandler):
             raise ConnectionHandlerError(error_msg)
 
     async def _execute_query(self, sql: str) -> str:
-        """Execute SQL query"""
+        """Execute a single read-only SQL query"""
         try:
-            # Check if the query is a DDL statement
-            sql_upper = sql.strip().upper()
-            is_ddl = sql_upper.startswith(("CREATE", "DROP", "ALTER", "TRUNCATE"))
-            is_dml = sql_upper.startswith(("INSERT", "UPDATE", "DELETE"))
-            is_select = sql_upper.startswith("SELECT")
+            validate_read_only_sql(sql, "sqlite")
+        except SQLValidationError as e:
+            raise ConnectionHandlerError(str(e)) from e
 
-            if not (is_select or is_ddl or is_dml):
-                raise ConnectionHandlerError("Only SELECT, DDL, and DML statements are allowed")
-
+        conn = None
+        cur = None
+        try:
             conn = sqlite3.connect(self.config.path)
+            # Defense in depth: reject writes at the SQLite engine level.
+            conn.execute("PRAGMA query_only = ON")
             cur = conn.cursor()
 
-            try:
-                start_time = time.time()
-                cur.execute(sql)
-                conn.commit()
-                end_time = time.time()
-                elapsed_ms = (end_time - start_time) * 1000
-                self.log("debug", f"Query executed in {elapsed_ms:.2f}ms")
+            start_time = time.time()
+            cur.execute(sql)
+            end_time = time.time()
+            elapsed_ms = (end_time - start_time) * 1000
+            self.log("debug", f"Query executed in {elapsed_ms:.2f}ms")
 
-                if is_select:
-                    # Get column names
-                    columns = [description[0] for description in cur.description]
-                    # Fetch results and convert to dictionaries
-                    results = []
-                    for row in cur.fetchall():
-                        # Convert each row to a dictionary
-                        row_dict = {}
-                        for i, col_name in enumerate(columns):
-                            row_dict[col_name] = row[i]
-                        results.append(row_dict)
+            # Get column names
+            columns = [description[0] for description in cur.description]
+            # Fetch results and convert to dictionaries
+            results = []
+            for row in cur.fetchall():
+                row_dict = {}
+                for i, col_name in enumerate(columns):
+                    row_dict[col_name] = row[i]
+                results.append(row_dict)
 
-                    return str({
-                        "columns": columns,
-                        "rows": results
-                    })
-                else:
-                    # For DDL/DML statements
-                    return "Query executed successfully"
-            except sqlite3.Error as e:
-                self.log("error", f"Query error: {str(e)}")
-                raise ConnectionHandlerError(str(e))
-            finally:
-                cur.close()
-                conn.close()
+            return str({
+                "columns": columns,
+                "rows": results
+            })
         except sqlite3.Error as e:
             error_msg = f"[{self.db_type}] Query execution failed: {str(e)}"
             raise ConnectionHandlerError(error_msg)
+        finally:
+            if cur:
+                cur.close()
+            if conn:
+                conn.close()
 
     async def _execute_write_query(self, sql: str) -> str:
         """Execute SQL write query
@@ -186,8 +196,9 @@ class SQLiteHandler(ConnectionHandler):
         try:
             with sqlite3.connect(self.config.path) as conn:
                 cur = conn.cursor()
+                self._check_table_exists(cur, table_name)
                 # 获取表信息
-                cur.execute(f"PRAGMA table_info({table_name})")
+                cur.execute(f"PRAGMA table_info({self._quote_identifier(table_name)})")
                 columns = cur.fetchall()
 
                 # SQLite不支持表级注释，但我们可以获取表的详细信息
@@ -252,12 +263,11 @@ class SQLiteHandler(ConnectionHandler):
                 cur = conn.cursor()
 
                 # Check if table exists
-                cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,))
-                if not cur.fetchone():
-                    raise ConnectionHandlerError(f"Table '{table_name}' doesn't exist")
+                self._check_table_exists(cur, table_name)
+                quoted_table = self._quote_identifier(table_name)
 
                 # 获取索引列表
-                cur.execute(f"PRAGMA index_list({table_name})")
+                cur.execute(f"PRAGMA index_list({quoted_table})")
                 indexes = cur.fetchall()
 
                 if not indexes:
@@ -267,7 +277,7 @@ class SQLiteHandler(ConnectionHandler):
 
                 for idx in indexes:
                     # 获取索引详细信息
-                    cur.execute(f"PRAGMA index_info({idx[1]})")
+                    cur.execute(f"PRAGMA index_info({self._quote_identifier(idx[1])})")
                     index_info = cur.fetchall()
 
                     # 获取索引的SQL定义
@@ -305,20 +315,19 @@ class SQLiteHandler(ConnectionHandler):
                 cur = conn.cursor()
 
                 # Check if table exists
-                cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,))
-                if not cur.fetchone():
-                    raise ConnectionHandlerError(f"Table '{table_name}' doesn't exist")
+                self._check_table_exists(cur, table_name)
+                quoted_table = self._quote_identifier(table_name)
 
                 # Get basic table information
-                cur.execute(f"PRAGMA table_info({table_name})")
+                cur.execute(f"PRAGMA table_info({quoted_table})")
                 columns = cur.fetchall()
 
                 # Count rows
-                cur.execute(f"SELECT COUNT(*) FROM {table_name}")
+                cur.execute(f"SELECT COUNT(*) FROM {quoted_table}")
                 row_count = cur.fetchone()[0]
 
                 # Get index information
-                cur.execute(f"PRAGMA index_list({table_name})")
+                cur.execute(f"PRAGMA index_list({quoted_table})")
                 indexes = cur.fetchall()
 
                 # Get page count and size
@@ -342,11 +351,12 @@ class SQLiteHandler(ConnectionHandler):
                 column_stats = []
                 for col in columns:
                     col_name = col[1]
+                    quoted_col = self._quote_identifier(col_name)
                     # Get null count
-                    cur.execute(f"SELECT COUNT(*) FROM {table_name} WHERE {col_name} IS NULL")
+                    cur.execute(f"SELECT COUNT(*) FROM {quoted_table} WHERE {quoted_col} IS NULL")
                     null_count = cur.fetchone()[0]
                     # Get distinct value count
-                    cur.execute(f"SELECT COUNT(DISTINCT {col_name}) FROM {table_name}")
+                    cur.execute(f"SELECT COUNT(DISTINCT {quoted_col}) FROM {quoted_table}")
                     distinct_count = cur.fetchone()[0]
 
                     column_stats.append({
@@ -390,16 +400,19 @@ class SQLiteHandler(ConnectionHandler):
             with sqlite3.connect(self.config.path) as conn:
                 cur = conn.cursor()
 
+                self._check_table_exists(cur, table_name)
+                quoted_table = self._quote_identifier(table_name)
+
                 # Get table info (includes PRIMARY KEY)
-                cur.execute(f"PRAGMA table_info({table_name})")
+                cur.execute(f"PRAGMA table_info({quoted_table})")
                 columns = cur.fetchall()
 
                 # Get foreign keys
-                cur.execute(f"PRAGMA foreign_key_list({table_name})")
+                cur.execute(f"PRAGMA foreign_key_list({quoted_table})")
                 foreign_keys = cur.fetchall()
 
                 # Get indexes (for UNIQUE constraints)
-                cur.execute(f"PRAGMA index_list({table_name})")
+                cur.execute(f"PRAGMA index_list({quoted_table})")
                 indexes = cur.fetchall()
 
                 output = [f"Constraints for {table_name}:"]
@@ -443,7 +456,7 @@ class SQLiteHandler(ConnectionHandler):
                     output.append("\nUnique Constraints:")
                     for idx in unique_indexes:
                         # Get columns in the unique index
-                        cur.execute(f"PRAGMA index_info({idx[1]})")
+                        cur.execute(f"PRAGMA index_info({self._quote_identifier(idx[1])})")
                         index_info = cur.fetchall()
                         columns = [info[2] for info in index_info]  # info[2] is column name
                         output.append(f"  UNIQUE ({', '.join(columns)})")
@@ -452,7 +465,8 @@ class SQLiteHandler(ConnectionHandler):
                 # Note: SQLite doesn't provide direct access to CHECK constraints through PRAGMA
                 # We need to parse the table creation SQL
                 cur.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table_name,))
-                create_sql = cur.fetchone()[0]
+                create_row = cur.fetchone()
+                create_sql = create_row[0] if create_row else ""
                 if "CHECK" in create_sql.upper():
                     output.append("\nCheck Constraints:")
                     output.append("  See table DDL for CHECK constraints")
@@ -466,6 +480,10 @@ class SQLiteHandler(ConnectionHandler):
 
     async def explain_query(self, sql: str) -> str:
         """Get query execution plan"""
+        try:
+            validate_read_only_sql(sql, "sqlite")
+        except SQLValidationError as e:
+            raise ConnectionHandlerError(str(e)) from e
         try:
             with sqlite3.connect(self.config.path) as conn:
                 cur = conn.cursor()
