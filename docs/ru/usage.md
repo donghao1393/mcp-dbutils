@@ -41,6 +41,12 @@ MCP Database Utilities предоставляет несколько инстр�
    - Тип: MySQL
    - Хост: db.example.com
    - База данных: customer_data
+   - Пользователь: reader
+
+4. **oracle-db**
+   - Тип: Oracle
+   - Хост: oracle.example.com
+   - Сервис: FREEPDB1
    - Пользователь: reader"
 
 ### dbutils-list-tables

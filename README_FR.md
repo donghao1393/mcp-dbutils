@@ -17,17 +17,17 @@
 
 ## Introduction
 
-MCP Database Utilities est un service MCP tout-en-un qui permet à votre IA d'effectuer des analyses de données en accédant à différents types de bases de données (SQLite, MySQL, PostgreSQL, et plus) avec une configuration de connexion unifiée de manière sécurisée.
+MCP Database Utilities est un service MCP tout-en-un qui permet à votre IA d'effectuer des analyses de données en accédant à différents types de bases de données (SQLite, MySQL, PostgreSQL, Oracle, et plus) avec une configuration de connexion unifiée de manière sécurisée.
 
 Considérez-le comme un pont sécurisé entre les systèmes d'IA et vos bases de données, permettant à l'IA de lire et d'analyser vos données sans accès direct à la base de données ou sans risquer de modifications des données.
 
-**Périmètre : SQL d'abord, NoSQL lorsque c'est pertinent.** Le cœur pris en charge est SQLite, MySQL et PostgreSQL ; les autres types de bases ne sont envisagés que lorsque leur modèle s'y prête vraiment.
+**Périmètre : SQL d'abord, NoSQL lorsque c'est pertinent.** Le cœur pris en charge est SQLite, MySQL, PostgreSQL et Oracle ; les autres types de bases ne sont envisagés que lorsque leur modèle s'y prête vraiment.
 
 ### Caractéristiques clés
 
 - **Sécurité d'abord** : Lecture seule par défaut (les outils de requête n'acceptent qu'une seule instruction SELECT) ; les opérations d'écriture sont optionnelles, avec permissions par table et confirmation explicite ; pas d'accès direct à la base de données, connexions isolées, connectivité à la demande, délais d'expiration automatiques
 - **Protection de la vie privée** : Traitement local, exposition minimale des données, protection des identifiants, masquage des données sensibles
-- **Support de multiples bases de données** : Connectez-vous à SQLite, MySQL, PostgreSQL avec la même interface
+- **Support de multiples bases de données** : Connectez-vous à SQLite, MySQL, PostgreSQL, Oracle avec la même interface
 - **Configuration simple** : Un seul fichier YAML pour toutes vos connexions de base de données
 - **Capacités avancées** : Exploration de tables, analyse de schéma et exécution de requêtes
 

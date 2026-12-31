@@ -41,6 +41,12 @@ MCP 数据库工具提供了几个您的 AI 可以使用的工具：
    - 类型：MySQL
    - 主机：db.example.com
    - 数据库：customer_data
+   - 用户：reader
+
+4. **oracle-db**
+   - 类型：Oracle
+   - 主机：oracle.example.com
+   - 服务：FREEPDB1
    - 用户：reader"
 
 ### dbutils-list-tables

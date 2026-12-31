@@ -17,17 +17,17 @@
 
 ## Introducción
 
-MCP Database Utilities es un servicio MCP todo en uno que permite a tu IA realizar análisis de datos accediendo a diversos tipos de bases de datos (SQLite, MySQL, PostgreSQL y más) con una configuración de conexión unificada de manera segura.
+MCP Database Utilities es un servicio MCP todo en uno que permite a tu IA realizar análisis de datos accediendo a diversos tipos de bases de datos (SQLite, MySQL, PostgreSQL, Oracle y más) con una configuración de conexión unificada de manera segura.
 
 Piensa en ello como un puente seguro entre los sistemas de IA y tus bases de datos, permitiendo a la IA leer y analizar tus datos sin acceso directo a la base de datos o arriesgarse a modificaciones de datos.
 
-**Alcance: SQL primero, NoSQL cuando tenga sentido.** El núcleo soportado es SQLite, MySQL y PostgreSQL; otros tipos de bases de datos solo se consideran cuando su modelo realmente encaja.
+**Alcance: SQL primero, NoSQL cuando tenga sentido.** El núcleo soportado es SQLite, MySQL, PostgreSQL y Oracle; otros tipos de bases de datos solo se consideran cuando su modelo realmente encaja.
 
 ### Características clave
 
 - **Seguridad primero**: Solo lectura por defecto (las herramientas de consulta solo aceptan una única instrucción SELECT); las operaciones de escritura son opcionales, con permisos por tabla y confirmación explícita; sin acceso directo a la base de datos, conexiones aisladas, conectividad bajo demanda, tiempos de espera automáticos
 - **Protecciones de privacidad**: Procesamiento local, exposición mínima de datos, protección de credenciales, enmascaramiento de datos sensibles
-- **Soporte para múltiples bases de datos**: Conéctate a SQLite, MySQL, PostgreSQL con la misma interfaz
+- **Soporte para múltiples bases de datos**: Conéctate a SQLite, MySQL, PostgreSQL, Oracle con la misma interfaz
 - **Configuración simple**: Un solo archivo YAML para todas tus conexiones de base de datos
 - **Capacidades avanzadas**: Exploración de tablas, análisis de esquemas y ejecución de consultas
 

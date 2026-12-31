@@ -55,6 +55,23 @@ connections:
 
 > **Note**: YAML parses unquoted numeric values as numbers. Always quote string fields such as passwords, especially purely numeric or leading-zero passwords (for example `password: "012345"`). Otherwise a password like `123456` is parsed as an integer (which mysql-connector rejects) and leading zeros are lost.
 
+### Oracle Basic Configuration
+
+Standard Oracle connection configuration (python-oracledb thin mode, no Oracle Client required):
+
+```yaml
+connections:
+  my-oracle:
+    type: oracle
+    host: localhost
+    port: 1521
+    service_name: FREEPDB1
+    user: oracle_user
+    password: oracle_password
+```
+
+> You can also use the `dsn` field instead of `host`/`port`/`service_name` (for example `dsn: "localhost:1521/FREEPDB1"` or a TNS alias), or configure the connection with `url: oracle://host:port/service_name`.
+
 ## Multiple Database Configuration
 
 You can define multiple database connections in the same configuration file:

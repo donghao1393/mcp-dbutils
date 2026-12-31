@@ -41,6 +41,12 @@ Lista todas las conexiones de base de datos disponibles con información detalla
    - Tipo: MySQL
    - Host: db.example.com
    - Base de datos: customer_data
+   - Usuario: reader
+
+4. **oracle-db**
+   - Tipo: Oracle
+   - Host: oracle.example.com
+   - Servicio: FREEPDB1
    - Usuario: reader"
 
 ### dbutils-list-tables

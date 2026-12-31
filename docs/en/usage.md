@@ -41,6 +41,12 @@ Lists all available database connections defined in the configuration with detai
    - Type: MySQL
    - Host: db.example.com
    - Database: customer_data
+   - User: reader
+
+4. **oracle-db**
+   - Type: Oracle
+   - Host: oracle.example.com
+   - Service: FREEPDB1
    - User: reader"
 
 ### dbutils-list-tables

@@ -43,6 +43,12 @@
    - النوع: MySQL
    - المضيف: db.example.com
    - قاعدة البيانات: customer_data
+   - المستخدم: reader
+
+4. **oracle-db**
+   - النوع: Oracle
+   - المضيف: oracle.example.com
+   - الخدمة: FREEPDB1
    - المستخدم: reader"
 
 ### dbutils-list-tables
