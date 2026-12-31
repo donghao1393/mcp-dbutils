@@ -5,6 +5,14 @@
 
 * 修改文档中的Docker安装说明，添加获取项目代码步骤 ([#111](https://github.com/donghao1393/mcp-dbutils/issues/111)) ([e56805f](https://github.com/donghao1393/mcp-dbutils/commit/e56805fe01ae32e28c60cdeaf2458d936ee8ca15)), closes [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110)
 
+## [1.0.8](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.7...v1.0.8) (2026-12-31)
+
+
+### Documentation
+
+* add release process runbook for maintainers and agents ([21f4ea0](https://github.com/donghao1393/mcp-dbutils/commit/21f4ea0b8ce8ce5e48828b3fadc0b37317591e65)), closes [#139](https://github.com/donghao1393/mcp-dbutils/issues/139)
+* correct release-please bump note for docs commits ([2677404](https://github.com/donghao1393/mcp-dbutils/commit/267740414b2854edfe2fef950a8b7f230da86f1f)), closes [#142](https://github.com/donghao1393/mcp-dbutils/issues/142)
+
 ## [1.0.7](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.6...v1.0.7) (2026-12-31)
 
 
