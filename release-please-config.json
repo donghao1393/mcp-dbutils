@@ -4,7 +4,7 @@
   "packages": {
     ".": {
       "release-type": "python",
-      "package-name": "mcp-dbutils",
+      "package-name": "",
       "changelog-path": "CHANGELOG.md"
     }
   },
