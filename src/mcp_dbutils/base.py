@@ -688,6 +688,10 @@ class ConnectionServer:
                 from .mysql.handler import MySQLHandler
 
                 return MySQLHandler(self.config_path, connection, self.debug)
+            elif db_type == "oracle":
+                from .oracle.handler import OracleHandler
+
+                return OracleHandler(self.config_path, connection, self.debug)
             else:
                 raise ConfigurationError(f"Unsupported database type: {db_type}")
         except ImportError as e:
@@ -1092,7 +1096,7 @@ class ConnectionServer:
                             connection_info.append(
                                 f"Database: {conn_config['database']}"
                             )
-                    elif db_type in ["mysql", "postgres", "postgresql"]:
+                    elif db_type in ["mysql", "postgres", "postgresql", "oracle"]:
                         if "host" in conn_config:
                             connection_info.append(f"Host: {conn_config['host']}")
                         if "port" in conn_config:
@@ -1100,6 +1104,10 @@ class ConnectionServer:
                         if "database" in conn_config:
                             connection_info.append(
                                 f"Database: {conn_config['database']}"
+                            )
+                        if "service_name" in conn_config:
+                            connection_info.append(
+                                f"Service: {conn_config['service_name']}"
                             )
                         if "user" in conn_config:
                             connection_info.append(f"User: {conn_config['user']}")

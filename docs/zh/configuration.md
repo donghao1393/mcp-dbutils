@@ -52,6 +52,23 @@ connections:
 
 > **注意**：YAML 会把不加引号的纯数字解析为数值。密码等字符串字段请加引号，尤其是纯数字或以 0 开头的密码（例如 `password: "012345"`）。否则像 `123456` 这样的密码会被解析为整数（mysql-connector 会因此报类型错误），前导零也会丢失。
 
+### Oracle基础配置
+
+标准的Oracle连接配置（使用 python-oracledb 的 thin 模式，无需安装 Oracle Client）：
+
+```yaml
+connections:
+  my-oracle:
+    type: oracle
+    host: localhost
+    port: 1521
+    service_name: FREEPDB1
+    user: oracle_user
+    password: oracle_password
+```
+
+> 也可以使用 `dsn` 字段代替 `host`/`port`/`service_name`（例如 `dsn: "localhost:1521/FREEPDB1"` 或 TNS 别名），或通过 `url: oracle://host:port/service_name` 配置连接。
+
 ## 多数据库配置
 
 您可以在同一个配置文件中定义多个数据库连接：

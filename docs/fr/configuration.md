@@ -50,6 +50,23 @@ connections:
     charset: utf8mb4  # Recommandé pour la prise en charge complète d'Unicode
 ```
 
+### Configuration de Base Oracle
+
+Configuration de connexion Oracle standard (mode thin de python-oracledb, aucun Oracle Client requis) :
+
+```yaml
+connections:
+  my-oracle:
+    type: oracle
+    host: localhost
+    port: 1521
+    service_name: FREEPDB1
+    user: oracle_user
+    password: oracle_password
+```
+
+> Vous pouvez aussi utiliser le champ `dsn` à la place de `host`/`port`/`service_name` (par exemple `dsn: "localhost:1521/FREEPDB1"` ou un alias TNS), ou configurer la connexion via `url: oracle://host:port/service_name`.
+
 ## Configuration de Plusieurs Bases de Données
 
 Vous pouvez définir plusieurs connexions de base de données dans le même fichier de configuration :

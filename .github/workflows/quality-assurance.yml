@@ -81,3 +81,31 @@ jobs:
           message: "${{ steps.calc_coverage.outputs.percentage }}%"
           color: "${{ steps.calc_coverage.outputs.color }}"
           namedLogo: python
+
+  oracle-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ORACLE_TESTS: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Create and activate venv
+        run: |
+          uv venv --python 3.12
+          . .venv/bin/activate
+
+      - name: Install dependencies
+        run: uv pip install -e ".[test]"
+
+      - name: Run Oracle integration tests
+        run: uv run pytest -v tests/integration/test_oracle.py

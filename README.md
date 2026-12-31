@@ -19,17 +19,17 @@
 
 ## 简介
 
-MCP Database Utilities 是一个多功能的 MCP 服务，它使您的 AI 能够通过统一的连接配置安全地访问各种类型的数据库（SQLite、MySQL、PostgreSQL 等）进行数据分析。
+MCP Database Utilities 是一个多功能的 MCP 服务，它使您的 AI 能够通过统一的连接配置安全地访问各种类型的数据库（SQLite、MySQL、PostgreSQL、Oracle 等）进行数据分析。
 
 您可以将其视为 AI 系统和数据库之间的安全桥梁，允许 AI 在不直接访问数据库或冒数据修改风险的情况下读取和分析您的数据。
 
-**定位：SQL 优先，NoSQL 按需纳入。** 核心支持 SQLite、MySQL、PostgreSQL；其他数据库类型只在模型真正合适时考虑。
+**定位：SQL 优先，NoSQL 按需纳入。** 核心支持 SQLite、MySQL、PostgreSQL、Oracle；其他数据库类型只在模型真正合适时考虑。
 
 ### 核心特性
 
 - **安全优先**：默认只读（查询工具仅允许单条 SELECT 语句），写操作需显式配置白名单与确认；无直接数据库访问，隔离连接，按需连接，自动超时
 - **隐私保障**：本地处理，最小数据暴露，凭证保护，敏感数据屏蔽
-- **多数据库支持**：使用相同的接口连接 SQLite、MySQL、PostgreSQL
+- **多数据库支持**：使用相同的接口连接 SQLite、MySQL、PostgreSQL、Oracle
 - **简单配置**：所有数据库连接使用单个 YAML 文件
 - **高级功能**：表格浏览、架构分析和查询执行
 

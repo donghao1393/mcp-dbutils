@@ -46,6 +46,16 @@ connections:
       cert: /path/to/client-cert.pem
       key: /path/to/client-key.pem
 
+  # Oracle configuration examples
+  # Thin mode (python-oracledb), no Oracle Client required
+  example-oracle:
+    type: oracle
+    host: oracle.example.com
+    port: 1521
+    service_name: FREEPDB1
+    user: oracle_user
+    password: oracle_password
+
   # PostgreSQL configuration examples
   # Standard configuration
   demo-db:

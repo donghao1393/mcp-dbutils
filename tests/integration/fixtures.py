@@ -1,5 +1,6 @@
 """Test fixtures and helper classes for integration tests"""
 
+import os
 import tempfile
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -232,3 +233,41 @@ def mcp_config(mysql_db, postgres_db, sqlite_db):
             "test_sqlite": sqlite_db
         }
     }
+
+@pytest.fixture(scope="function")
+def oracle_db():
+    """Oracle connection info.
+
+    Uses ORACLE_TEST_DSN when set (e.g. a local Oracle Free container),
+    otherwise starts an Oracle Free container via testcontainers.
+    """
+    env_dsn = os.environ.get("ORACLE_TEST_DSN")
+    if env_dsn:
+        yield {
+            "type": "oracle",
+            "host": os.environ.get("ORACLE_TEST_HOST", "localhost"),
+            "port": os.environ.get("ORACLE_TEST_PORT", "1521"),
+            "service_name": os.environ.get("ORACLE_TEST_SERVICE", "FREEPDB1"),
+            "dsn": env_dsn,
+            "user": os.environ.get("ORACLE_TEST_USER", "test_user"),
+            "password": os.environ.get("ORACLE_TEST_PASSWORD", "test_pass"),
+        }
+        return
+
+    from testcontainers.oracle import OracleDbContainer
+
+    with OracleDbContainer(
+        image="gvenzl/oracle-free:23-slim-faststart",
+        oracle_password="oracle_pass",
+        username="test_user",
+        password="test_pass",
+        dbname="FREEPDB1",
+    ) as oracle:
+        yield {
+            "type": "oracle",
+            "host": oracle.get_container_host_ip(),
+            "port": str(oracle.get_exposed_port(1521)),
+            "service_name": "FREEPDB1",
+            "user": "test_user",
+            "password": "test_pass",
+        }

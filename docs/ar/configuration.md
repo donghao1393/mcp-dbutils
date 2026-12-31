@@ -52,6 +52,23 @@ connections:
     charset: utf8mb4  # موصى به لدعم Unicode الكامل
 ```
 
+### التكوين الأساسي لـ Oracle
+
+تكوين اتصال Oracle القياسي (وضع thin لمكتبة python-oracledb، دون الحاجة إلى Oracle Client):
+
+```yaml
+connections:
+  my-oracle:
+    type: oracle
+    host: localhost
+    port: 1521
+    service_name: FREEPDB1
+    user: oracle_user
+    password: oracle_password
+```
+
+> يمكنك أيضًا استخدام الحقل `dsn` بدلاً من `host`/`port`/`service_name` (مثل `dsn: "localhost:1521/FREEPDB1"` أو اسم TNS مستعار)، أو تكوين الاتصال عبر `url: oracle://host:port/service_name`.
+
 ## تكوين قواعد بيانات متعددة
 
 يمكنك تحديد اتصالات قاعدة بيانات متعددة في نفس ملف التكوين:

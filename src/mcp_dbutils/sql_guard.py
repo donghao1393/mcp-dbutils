@@ -24,6 +24,7 @@ DIALECTS = {
     "postgresql": "postgres",
     "mysql": "mysql",
     "sqlite": "sqlite",
+    "oracle": "oracle",
 }
 
 SELECT_ONLY_ERROR = "Only SELECT queries are supported for security reasons"
@@ -76,6 +77,16 @@ BLOCKED_SELECT_FUNCTIONS = {
     }),
     "sqlite": frozenset({
         "load_extension", "readfile", "writefile", "edit", "fts3_tokenizer",
+    }),
+    # Oracle packages that reach outside the query: network, files, scheduler,
+    # locks, queues and Java. Package calls are parsed by sqlglot as a Dot over
+    # an Anonymous function, so these names match the package qualifier.
+    "oracle": frozenset({
+        "utl_http", "utl_file", "utl_smtp", "utl_tcp", "utl_inaddr",
+        "utl_mail", "utl_url",
+        "dbms_scheduler", "dbms_lock", "dbms_pipe", "dbms_alert", "dbms_aq",
+        "dbms_java", "dbms_xdb", "dbms_network_acl_admin",
+        "dbms_backup_restore", "dbms_streams", "dbms_session",
     }),
 }
 
@@ -136,6 +147,27 @@ def _function_name(func: exp.Func) -> Optional[str]:
     return name.lower() if isinstance(name, str) else None
 
 
+def _dot_parts(expr: exp.Expression) -> List[str]:
+    if isinstance(expr, exp.Dot):
+        return _dot_parts(expr.this) + _dot_parts(expr.expression)
+    if isinstance(expr, exp.Identifier):
+        return [expr.name] if expr.name else []
+    if isinstance(expr, exp.Column):
+        return [part for part in (expr.table, expr.name) if part]
+    name = getattr(expr, "name", None)
+    return [name] if isinstance(name, str) and name else []
+
+
+def _package_parts(func: exp.Func) -> List[str]:
+    """Return the package/qualifier parts of a qualified function call."""
+    parts: List[str] = []
+    node: exp.Expression = func
+    while isinstance(node.parent, exp.Dot) and node.parent.expression is node:
+        parts = _dot_parts(node.parent.this) + parts
+        node = node.parent
+    return [part.lower() for part in parts]
+
+
 def find_blocked_functions(
     sql_or_stmt: Union[str, exp.Expression], db_type: Optional[str] = None
 ) -> List[str]:
@@ -158,8 +190,25 @@ def find_blocked_functions(
     found: List[str] = []
     for func in stmt.find_all(exp.Func):
         name = _function_name(func)
-        if name and name in blocked and name not in found:
-            found.append(name)
+        if not name:
+            continue
+        package_parts = _package_parts(func)
+        qualified = ".".join(package_parts + [name]) if package_parts else name
+        matched = None
+        if name in blocked:
+            matched = qualified if package_parts else name
+        elif any(part in blocked for part in package_parts):
+            matched = qualified
+        if matched and matched not in found:
+            found.append(matched)
+    if (db_type or "").lower() == "oracle":
+        # Oracle sequence increment uses column syntax (seq.nextval) rather
+        # than a function call; it mutates sequence state.
+        for col in stmt.find_all(exp.Column):
+            if col.name.lower() == "nextval":
+                matched = f"{col.table.lower()}.nextval" if col.table else "nextval"
+                if matched not in found:
+                    found.append(matched)
     return found
 
 

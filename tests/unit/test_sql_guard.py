@@ -208,3 +208,50 @@ class TestWriteStatementType:
     def test_statement_type(self, sql, expected):
         stmt = parse_single_statement(sql)
         assert write_statement_type(stmt) == expected
+
+class TestOracleDialect:
+    @pytest.mark.parametrize("sql", [
+        "SELECT 1 FROM dual",
+        "SELECT * FROM users",
+        "WITH c AS (SELECT 1 FROM dual) SELECT * FROM c",
+        "SELECT a FROM t1 UNION SELECT b FROM t2",
+        "SELECT 'utl_http.request(1)' FROM dual",
+        "SELECT 1 FROM dual -- utl_http.request(1)",
+        "SELECT DBMS_XPLAN.DISPLAY(NULL, NULL, 'ALL') FROM dual",
+    ])
+    def test_oracle_read_only_allowed(self, sql):
+        assert validate_read_only_sql(sql, "oracle") is not None
+
+    @pytest.mark.parametrize("sql", [
+        "INSERT INTO t (a) VALUES (1)",
+        "UPDATE t SET a = 1",
+        "DELETE FROM t",
+        "DROP TABLE t",
+        "SELECT * FROM t FOR UPDATE",
+        "SELECT 1 FROM dual; DELETE FROM t",
+    ])
+    def test_oracle_non_read_only_rejected(self, sql):
+        with pytest.raises(SQLValidationError):
+            validate_read_only_sql(sql, "oracle")
+
+    @pytest.mark.parametrize("sql,expected", [
+        ("SELECT utl_http.request('http://evil') FROM dual", "utl_http.request"),
+        ("SELECT utl_file.fopen('DIR', 'f', 'r') FROM dual", "utl_file.fopen"),
+        ("SELECT utl_inaddr.get_host_address('evil') FROM dual", "utl_inaddr.get_host_address"),
+        ("SELECT dbms_scheduler.create_job('x') FROM dual", "dbms_scheduler.create_job"),
+        ("SELECT dbms_lock.sleep(10) FROM dual", "dbms_lock.sleep"),
+        ("SELECT dbms_pipe.pack_message('x') FROM dual", "dbms_pipe.pack_message"),
+        ("SELECT sys.utl_http.request('http://evil') FROM dual", "utl_http.request"),
+        ("SELECT seq.nextval FROM dual", "seq.nextval"),
+    ])
+    def test_oracle_blocked_functions(self, sql, expected):
+        with pytest.raises(SQLValidationError) as exc:
+            validate_read_only_sql(sql, "oracle")
+        assert expected in str(exc.value)
+
+    def test_oracle_write_table_extraction(self):
+        assert extract_table_name("INSERT INTO users (id) VALUES (1)", "oracle") == "USERS"
+        assert extract_table_name(
+            "DELETE /* FROM logs */ FROM orders", "oracle"
+        ) == "ORDERS"
+        assert extract_table_name("UPDATE users SET name = 'x'", "oracle") == "USERS"
