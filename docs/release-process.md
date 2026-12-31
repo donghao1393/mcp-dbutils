@@ -60,6 +60,7 @@ gh api -X PUT repos/donghao1393/mcp-dbutils/actions/permissions/workflow \
 配合 `"include-component-in-tag": false`，**`package-name` 必须保持 `""`，不要填回 `"mcp-dbutils"`**。
 
 原因（release-please 17.3.0 的行为）：`include-component-in-tag: false` 时 `getComponent()` 返回空，创建 release PR 用空 component（标题 `chore: release main`、分支 `release-please--branches--main`）；但合并后解析 PR 时 `getBranchComponent()` 会回退到 `package-name`，导致 `PR component: undefined does not match configured component: mcp-dbutils`，并报 `There are untagged, merged release PRs outstanding - aborting`，不创建 release。Python 策略的版本更新读取 `pyproject.toml` 的 `project.name`，不依赖该字段。
+- `release-please-config.json` 顶部配置了 `changelog-sections`，保留 Python 策略的默认分区并把 `docs` 设为 `hidden: true`：纯文档提交（如 `docs:` 或本手册的修改）不会触发版本 bump / release PR（历史曾因此产生 docs-only 候选 PR #141/#144）。不要删除该配置或取消 `docs` 的 hidden，除非确实想为文档发版。
 
 ### 1.4 当前 CI 与 secret
 
@@ -121,7 +122,7 @@ English detailed description:
 二、第二点中文说明——与英文第二条逐条对应
 ```
 
-- 英文 Conventional Commits 标题；类型与 scope 决定 release-please 是否发版（python 策略默认 changelog 分区）：`fix` / `feat` / `docs` 等可见分区的类型会触发版本 bump（`fix(ci)` 也会，因为类型是 `fix`；`docs` 作为 Documentation 触发 patch，实测产生了 1.0.8 候选 PR #141）；`chore` / `ci` / `test` / `build` / `style` / `refactor` 在默认配置中为 hidden，不触发 bump（实测 `chore(ci)` 未进入 1.0.7 候选）。
+- 英文 Conventional Commits 标题；类型与 scope 决定 release-please 是否发版：`fix` / `feat` / `perf` / `deps` / `revert` 等可见分区类型会触发版本 bump（`fix(ci)` 也会，因为类型是 `fix`）；`docs` 已通过 `changelog-sections` 设为 hidden，与 `chore` / `ci` / `test` / `build` / `style` / `refactor` 一样不触发 bump。
 - 中文标题映射：`fix:` → `修复：`，`feat:` → `特性：`，`chore:` → `维护：`，`docs:` → `文档：`。
 - 中英文条目数量对等、逐条对应。
 - **禁止 `Co-Authored-By` 或任何 AI 署名**；提交前自查提交信息中不含 `Co-Authored-By`、`Claude`、`Anthropic` 等。
@@ -161,7 +162,7 @@ gh pr view <PR号> --repo donghao1393/mcp-dbutils --json state,mergeCommit
 
 ## 3. 发布新版本（Release Please → PyPI）
 
-触发条件：合入 main 的 `fix` / `feat` / `docs` 等可发布提交会让 `Release Please` workflow（`.github/workflows/release.yml`，监听 `push: main`）创建或更新 release PR。
+触发条件：合入 main 的 `fix` / `feat` 等可发布提交会让 `Release Please` workflow（`.github/workflows/release.yml`，监听 `push: main`）创建或更新 release PR（`docs` / `chore` / `ci` 等 hidden 类型不会触发）。
 
 ### 3.1 找到/等待 release PR
 
@@ -173,8 +174,8 @@ gh pr list --repo donghao1393/mcp-dbutils --state open \
 
 - 分支名固定为 `release-please--branches--main`，标题通常是 `chore: release main`，版本号写在 body 的 `<summary>` 里（如 `1.0.7`）。
 - 检查 diff：只应改动 `.release-please-manifest.json`、`CHANGELOG.md`、`pyproject.toml`，版本号正确。
-- **不要随意关闭 release PR**：关闭后只要仍有未发布的 `fix`/`feat`/`docs` 提交，下一次 push 会重新创建（实例：#133 关闭后因 `fix(ci)` 未发布而在下次 push 变成 #136）。可以先留着，等下一次变更累计进去再发布。
-- 注意：`docs` 类型提交同样会触发 patch 版本候选（实例：文档 PR #140 合并后出现 1.0.8 候选 PR #141）；如果不打算为纯文档变更发版，保持该 PR 打开即可，或在 `release-please-config.json` 的 `changelog-sections` 中将 `docs` 设为 `hidden`。
+- **不要随意关闭 release PR**：关闭后只要仍有未发布的 `fix`/`feat` 提交，下一次 push 会重新创建（实例：#133 关闭后因 `fix(ci)` 未发布而在下次 push 变成 #136）。可以先留着，等下一次变更累计进去再发布。
+- `docs` 提交已通过 `changelog-sections` 隐藏，不会触发版本候选；若误删该配置会恢复默认行为（Python 策略默认 `docs` 可见，会为纯文档提交开 patch 候选 PR，如历史 #141/#144）。
 - release PR 上的 `autorelease: pending` 标签会在 release 真正创建后由 release-please 改为 `autorelease: tagged`；若手工创建 release，需要手动换标签，否则后续可能触发 `untagged, merged release PRs outstanding`。
 
 ### 3.2 批准 bot 创建的 CI 运行（`action_required`）
@@ -281,7 +282,7 @@ jq -n '{state:"published", vulnerabilities:[{
 ## 6. 全新对话快速检查清单
 
 - [ ] 读本文件；`git status` 确认本地未跟踪文件不被误提交
-- [ ] `release-please-config.json` 的 `package-name` 为空字符串 `""`
+- [ ] `release-please-config.json` 的 `package-name` 为空字符串 `""`，且 `changelog-sections` 保留（`docs` hidden，避免纯文档提交触发发版）
 - [ ] `gh api repos/donghao1393/mcp-dbutils/actions/permissions/workflow` 显示 `can_approve_pull_request_reviews=true`
 - [ ] 当前 `.release-please-manifest.json` 版本是多少；是否有打开的 release-please PR
 - [ ] 日常改动：issue → 分支 → 本地测试/ruff → 双语 commit → PR（`Closes #N`）→ CI green → `--squash` 合并
