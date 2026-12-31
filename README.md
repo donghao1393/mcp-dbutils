@@ -3,7 +3,6 @@
 <!-- 项目状态徽章 -->
 [![构建状态](https://img.shields.io/github/workflow/status/donghao1393/mcp-dbutils/Quality%20Assurance?label=tests)](https://github.com/donghao1393/mcp-dbutils/actions)
 [![覆盖率](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/donghao1393/bdd0a63ec2a816539ff8c136ceb41e48/raw/coverage.json)](https://github.com/donghao1393/mcp-dbutils/actions)
-[![质量门禁状态](https://sonarcloud.io/api/project_badges/measure?project=donghao1393_mcp-dbutils&metric=alert_status)](https://sonarcloud.io/dashboard?id=donghao1393_mcp-dbutils)
 
 <!-- 版本和安装徽章 -->
 [![PyPI 版本](https://img.shields.io/pypi/v/mcp-dbutils)](https://pypi.org/project/mcp-dbutils/)
@@ -78,7 +77,6 @@ MCP Database Utilities 是一个多功能的 MCP 服务，它使您的 AI 能够
 - [安全架构](docs/zh/technical/security.md) - 安全特性和保护机制
 - [开发指南](docs/zh/technical/development.md) - 代码质量和开发流程
 - [测试指南](docs/zh/technical/testing.md) - 测试框架和最佳实践
-- [SonarCloud 集成](docs/zh/technical/sonarcloud-integration.md) - SonarCloud 与 AI 集成指南
 
 ### 示例文档
 - [SQLite 示例](docs/zh/examples/sqlite-examples.md) - SQLite 数据库操作示例

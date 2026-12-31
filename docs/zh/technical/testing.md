@@ -118,14 +118,3 @@ async def sqlite_handler():
 4. **模拟外部依赖**：使用unittest.mock模拟外部依赖
 5. **测试异常情况**：测试错误处理和边缘情况
 6. **参数化测试**：使用pytest.mark.parametrize测试多种输入
-
-## SonarCloud集成
-
-测试结果会自动上传到SonarCloud进行分析。SonarCloud会检查：
-
-- 代码覆盖率
-- 测试成功率
-- 代码质量问题
-- 安全漏洞
-
-您可以在[SonarCloud仪表板](https://sonarcloud.io/dashboard?id=donghao1393_mcp-dbutils)上查看测试结果和代码质量报告。
