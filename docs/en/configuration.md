@@ -53,6 +53,8 @@ connections:
     charset: utf8mb4  # Recommended for full Unicode support
 ```
 
+> **Note**: YAML parses unquoted numeric values as numbers. Always quote string fields such as passwords, especially purely numeric or leading-zero passwords (for example `password: "012345"`). Otherwise a password like `123456` is parsed as an integer (which mysql-connector rejects) and leading zeros are lost.
+
 ## Multiple Database Configuration
 
 You can define multiple database connections in the same configuration file:

@@ -78,6 +78,17 @@ class MySQLConfig(ConnectionConfig):
     writable: bool = False  # Whether write operations are allowed
     write_permissions: Optional[WritePermissions] = None  # Write permissions configuration
 
+    def __post_init__(self) -> None:
+        """Normalize string fields that YAML may parse as numbers.
+
+        For example, an unquoted ``password: 123456`` is loaded as ``int`` by
+        PyYAML, while ``mysql.connector`` requires the password to be a string.
+        """
+        for field_name in ("database", "user", "password", "host", "charset"):
+            value = getattr(self, field_name)
+            if value is not None and not isinstance(value, str):
+                setattr(self, field_name, str(value))
+
     @classmethod
     def _validate_connection_config(cls, configs: dict, db_name: str) -> dict:
         """验证连接配置是否有效
@@ -105,9 +116,9 @@ class MySQLConfig(ConnectionConfig):
             raise ValueError(f"Configuration is not MySQL type: {db_config['type']}")
 
         # Check required credentials
-        if not db_config.get('user'):
+        if db_config.get('user') is None or db_config.get('user') == '':
             raise ValueError("User must be specified in connection configuration")
-        if not db_config.get('password'):
+        if db_config.get('password') is None or db_config.get('password') == '':
             raise ValueError("Password must be specified in connection configuration")
 
         return db_config
