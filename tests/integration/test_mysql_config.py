@@ -200,3 +200,54 @@ def test_masked_connection_info():
     assert masked_info["host"] == "localhost"
     assert masked_info["port"] == "3306"
     assert masked_info["charset"] == "utf8mb4"
+
+def test_numeric_yaml_password_is_coerced_to_string():
+    """Unquoted numeric passwords in YAML must still work (issue #117)"""
+    config_data = {
+        "connections": {
+            "test_mysql": {
+                "type": "mysql",
+                "host": "localhost",
+                "port": 3306,
+                "database": "world",
+                "user": "root",
+                "password": 123456,
+            }
+        }
+    }
+
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml') as tmp:
+        yaml.dump(config_data, tmp)
+        tmp.flush()
+
+        config = MySQLConfig.from_yaml(tmp.name, "test_mysql")
+        assert config.password == "123456"
+        assert isinstance(config.password, str)
+        params = config.get_connection_params()
+        assert params["password"] == "123456"
+        assert isinstance(params["password"], str)
+        assert params["port"] == 3306
+
+
+def test_numeric_zero_password_is_accepted():
+    """Numeric password 0 is valid and must not be treated as missing"""
+    config_data = {
+        "connections": {
+            "test_mysql": {
+                "type": "mysql",
+                "host": "localhost",
+                "port": 3306,
+                "database": "test_db",
+                "user": "root",
+                "password": 0,
+            }
+        }
+    }
+
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml') as tmp:
+        yaml.dump(config_data, tmp)
+        tmp.flush()
+
+        config = MySQLConfig.from_yaml(tmp.name, "test_mysql")
+        assert config.password == "0"
+        assert isinstance(config.password, str)

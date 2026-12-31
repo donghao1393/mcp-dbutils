@@ -19,6 +19,7 @@ connections:
     port: 3306
     database: sandbox_db
     user: sandbox_user
+    # Quote string values like numeric passwords, e.g. password: "123456"
     password: sandbox_pass
     charset: utf8mb4
 
