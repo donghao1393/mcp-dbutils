@@ -4,6 +4,7 @@ import mcp.types as types
 import psycopg2
 
 from ..base import ConnectionHandler, ConnectionHandlerError
+from ..sql_guard import SQLValidationError, validate_read_only_sql
 from .config import PostgreSQLConfig
 
 # 常量定义
@@ -30,6 +31,18 @@ class PostgreSQLHandler(ConnectionHandler):
         masked_params = self.config.get_masked_connection_info()
         self.log("debug", f"Configuring connection with parameters: {masked_params}")
         self.pool = None
+
+    def _read_only_connection_params(self) -> dict:
+        """Return connection parameters that start the session read-only.
+
+        Setting ``default_transaction_read_only=on`` at the session level means
+        a transaction cannot become writable even if a COMMIT were executed.
+        """
+        conn_params = self.config.get_connection_params()
+        flag = "-c default_transaction_read_only=on"
+        options = conn_params.get("options")
+        conn_params["options"] = f"{options} {flag}" if options else flag
+        return conn_params
 
     async def get_tables(self) -> list[types.Resource]:
         """Get all table resources"""
@@ -121,9 +134,13 @@ class PostgreSQLHandler(ConnectionHandler):
 
     async def _execute_query(self, sql: str) -> str:
         """Execute SQL query"""
+        try:
+            validate_read_only_sql(sql, "postgres")
+        except SQLValidationError as e:
+            raise ConnectionHandlerError(str(e)) from e
         conn = None
         try:
-            conn_params = self.config.get_connection_params()
+            conn_params = self._read_only_connection_params()
             conn = psycopg2.connect(**conn_params)
             self.log("debug", f"Executing query: {sql}")
 
@@ -602,25 +619,33 @@ class PostgreSQLHandler(ConnectionHandler):
 
     async def explain_query(self, sql: str) -> str:
         """Get query execution plan"""
+        try:
+            validate_read_only_sql(sql, "postgres")
+        except SQLValidationError as e:
+            raise ConnectionHandlerError(str(e)) from e
         conn = None
         try:
-            conn_params = self.config.get_connection_params()
+            conn_params = self._read_only_connection_params()
             conn = psycopg2.connect(**conn_params)
             with conn.cursor() as cur:
-                # Get both regular and analyze explain plans
-                # Get EXPLAIN output (without execution)
-                cur.execute("""
-                    EXPLAIN (FORMAT TEXT, VERBOSE, COSTS)
-                    {}
-                """.format(sql))
-                regular_plan = cur.fetchall()
+                cur.execute("BEGIN TRANSACTION READ ONLY")
+                try:
+                    # Get both regular and analyze explain plans
+                    # Get EXPLAIN output (without execution)
+                    cur.execute("""
+                        EXPLAIN (FORMAT TEXT, VERBOSE, COSTS)
+                        {}
+                    """.format(sql))
+                    regular_plan = cur.fetchall()
 
-                # Get EXPLAIN ANALYZE output (with actual execution)
-                cur.execute("""
-                    EXPLAIN (ANALYZE, FORMAT TEXT, VERBOSE, COSTS, TIMING)
-                    {}
-                """.format(sql))
-                analyze_plan = cur.fetchall()
+                    # Get EXPLAIN ANALYZE output (with actual execution)
+                    cur.execute("""
+                        EXPLAIN (ANALYZE, FORMAT TEXT, VERBOSE, COSTS, TIMING)
+                        {}
+                    """.format(sql))
+                    analyze_plan = cur.fetchall()
+                finally:
+                    cur.execute("ROLLBACK")
 
                 output = [
                     "Query Execution Plan:",

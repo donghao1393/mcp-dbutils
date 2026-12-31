@@ -4,6 +4,7 @@ import mcp.types as types
 import mysql.connector
 
 from ..base import ConnectionHandler, ConnectionHandlerError
+from ..sql_guard import SQLValidationError, validate_read_only_sql
 from .config import MySQLConfig
 
 # 常量定义
@@ -14,6 +15,11 @@ class MySQLHandler(ConnectionHandler):
     @property
     def db_type(self) -> str:
         return 'mysql'
+
+    @staticmethod
+    def _quote_identifier(name: str) -> str:
+        """Quote a MySQL identifier (backticks, inner backticks doubled)."""
+        return '`' + name.replace('`', '``') + '`'
 
     def __init__(self, config_path: str, connection: str, debug: bool = False):
         """Initialize MySQL handler
@@ -143,6 +149,11 @@ class MySQLHandler(ConnectionHandler):
 
     async def _execute_query(self, sql: str) -> str:
         """Execute SQL query"""
+        try:
+            validate_read_only_sql(sql, "mysql")
+        except SQLValidationError as e:
+            raise ConnectionHandlerError(str(e)) from e
+
         conn = None
         try:
             conn_params = self.config.get_connection_params()
@@ -150,20 +161,11 @@ class MySQLHandler(ConnectionHandler):
             self.log("debug", f"Executing query: {sql}")
 
             with conn.cursor(dictionary=True) as cur:  # NOSONAR
-                # Check if the query is a SELECT statement
-                sql_upper = sql.strip().upper()
-                is_select = sql_upper.startswith("SELECT")
-
-                # Only set read-only transaction for SELECT statements
-                if is_select:
-                    cur.execute("SET TRANSACTION READ ONLY")
+                # Enforce a read-only transaction for the query
+                cur.execute("SET TRANSACTION READ ONLY")
                 try:
                     cur.execute(sql)
-                    if not is_select:
-                        conn.commit()
-                    results = cur.fetchall() if is_select else []
-                    if cur.description is None:  # DDL statements
-                        return "Query executed successfully"
+                    results = cur.fetchall()
                     columns = [desc[0] for desc in cur.description]
                     return str({
                         "columns": columns,
@@ -321,8 +323,9 @@ class MySQLHandler(ConnectionHandler):
             conn_params = self.config.get_connection_params()
             conn = mysql.connector.connect(**conn_params)
             with conn.cursor(dictionary=True) as cur:  # NOSONAR
+                await self._check_table_exists(cur, table_name)
                 # MySQL provides a SHOW CREATE TABLE statement
-                cur.execute(f"SHOW CREATE TABLE {table_name}")
+                cur.execute(f"SHOW CREATE TABLE {self._quote_identifier(table_name)}")
                 result = cur.fetchone()
                 if result:
                     return result['Create Table']
@@ -534,6 +537,10 @@ class MySQLHandler(ConnectionHandler):
 
     async def explain_query(self, sql: str) -> str:
         """Get query execution plan"""
+        try:
+            validate_read_only_sql(sql, "mysql")
+        except SQLValidationError as e:
+            raise ConnectionHandlerError(str(e)) from e
         conn = None
         try:
             conn_params = self.config.get_connection_params()

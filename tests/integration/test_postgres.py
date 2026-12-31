@@ -67,7 +67,7 @@ async def test_non_select_query(postgres_db, mcp_config):
         tmp.flush()
         server = ConnectionServer(config_path=tmp.name)
         async with server.get_handler("test_pg") as handler:
-            with pytest.raises(ConnectionHandlerError, match="cannot execute DELETE in a read-only transaction"):
+            with pytest.raises(ConnectionHandlerError, match="Only SELECT queries are supported"):
                 await handler.execute_query("DELETE FROM users")
 
 @pytest.mark.asyncio

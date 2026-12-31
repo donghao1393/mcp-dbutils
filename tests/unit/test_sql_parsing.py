@@ -133,16 +133,17 @@ class TestSQLParsing:
         # Test table names with special characters
         assert server._extract_table_name("INSERT INTO table$123 VALUES (1)").lower() == "table$123"
         assert server._extract_table_name("INSERT INTO table_name VALUES (1)").lower() == "table_name"
-        assert server._extract_table_name("INSERT INTO table-name VALUES (1)").lower() == "table-name"
+        assert server._extract_table_name('INSERT INTO "table-name" VALUES (1)').lower() == "table-name"
+        assert server._extract_table_name("INSERT INTO `table-name` VALUES (1)").lower() == "table-name"
 
         # Test table names with numbers
         assert server._extract_table_name("INSERT INTO table123 VALUES (1)").lower() == "table123"
-        assert server._extract_table_name("INSERT INTO 123table VALUES (1)").lower() == "123table"
+        assert server._extract_table_name('INSERT INTO "123table" VALUES (1)').lower() == "123table"
 
-        # Test table names that are SQL keywords
-        assert server._extract_table_name("INSERT INTO table VALUES (1)").lower() == "table"
-        assert server._extract_table_name("INSERT INTO select VALUES (1)").lower() == "select"
-        assert server._extract_table_name("INSERT INTO from VALUES (1)").lower() == "from"
+        # Test table names that are SQL keywords (quoted, as required by SQL)
+        assert server._extract_table_name('INSERT INTO "table" VALUES (1)').lower() == "table"
+        assert server._extract_table_name('INSERT INTO "select" VALUES (1)').lower() == "select"
+        assert server._extract_table_name('INSERT INTO "from" VALUES (1)').lower() == "from"
 
         # Test long table names
         long_table_name = "very_long_table_name_with_more_than_thirty_characters"

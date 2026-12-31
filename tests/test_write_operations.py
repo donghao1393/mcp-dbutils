@@ -78,11 +78,18 @@ def server(config_file):
             return await server._handle_list_tables(connection)
         elif name == "dbutils-run-query":
             sql = arguments.get("sql", "").strip()
-            # 特殊处理CREATE TABLE语句，用于测试
+            # 特殊处理CREATE TABLE语句，用于测试（直接建表，不经只读查询路径）
             if sql.upper().startswith("CREATE TABLE"):
-                async with server.get_handler(connection) as handler:
-                    result = await handler._execute_query(sql)
-                    return [types.TextContent(type="text", text="Query executed successfully")]
+                import sqlite3
+
+                db_path = server._get_config_or_raise(connection)["path"]
+                conn = sqlite3.connect(db_path)
+                try:
+                    conn.execute(sql)
+                    conn.commit()
+                finally:
+                    conn.close()
+                return [types.TextContent(type="text", text="Query executed successfully")]
             return await server._handle_run_query(connection, sql)
         elif name in [
             "dbutils-describe-table",

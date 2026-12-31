@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from contextlib import asynccontextmanager
 from datetime import datetime
 from importlib.metadata import metadata
-from typing import Any, AsyncContextManager, Dict
+from typing import Any, AsyncContextManager, Dict, Optional
 
 import mcp.server.stdio
 import mcp.types as types
@@ -14,6 +14,16 @@ from mcp.server import Server
 
 from .audit import format_logs, get_logs, log_write_operation
 from .log import create_logger
+from .sql_guard import (
+    BLOCKED_FUNCTION_ERROR,  # noqa: F401 - re-exported for callers/tests
+    MULTIPLE_STATEMENTS_ERROR,  # noqa: F401 - re-exported for callers/tests
+    SQLValidationError,
+    extract_table_name,
+    find_blocked_functions,  # noqa: F401 - re-exported for callers/tests
+    parse_single_statement,
+    validate_read_only_sql,
+    write_statement_type,
+)
 from .stats import ResourceStats
 
 
@@ -126,10 +136,18 @@ class ConnectionHandler(ABC):
         """Internal write query execution method to be implemented by subclasses"""
         pass
 
+    def _validate_read_only_sql(self, sql: str) -> None:
+        """Validate that SQL is a single read-only statement for this database."""
+        try:
+            validate_read_only_sql(sql, self.db_type)
+        except SQLValidationError as e:
+            raise ConnectionHandlerError(str(e)) from e
+
     async def execute_query(self, sql: str) -> str:
         """Execute SQL query with performance tracking"""
         start_time = datetime.now()
         try:
+            self._validate_read_only_sql(sql)
             self.stats.record_query()
             result = await self._execute_query(sql)
             duration = (datetime.now() - start_time).total_seconds()
@@ -161,13 +179,21 @@ class ConnectionHandler(ABC):
         Raises:
             ValueError: If the SQL is not a write operation
         """
-        # Validate SQL type
-        sql_type = self._get_sql_type(sql)
-        if sql_type not in ["INSERT", "UPDATE", "DELETE"]:
-            raise ValueError(UNSUPPORTED_WRITE_OPERATION_ERROR.format(operation=sql_type))
+        # Validate that the SQL is exactly one write statement
+        try:
+            stmt = parse_single_statement(sql, self.db_type)
+        except SQLValidationError as e:
+            raise ValueError(str(e)) from e
 
-        # Extract table name
-        table_name = self._extract_table_name(sql)
+        # Validate SQL type from the parsed statement (not a text prefix)
+        sql_type = write_statement_type(stmt)
+        if sql_type not in ["INSERT", "UPDATE", "DELETE"]:
+            raise ValueError(UNSUPPORTED_WRITE_OPERATION_ERROR.format(
+                operation=self._get_sql_type(sql)
+            ))
+
+        # Extract table name from the parsed statement (comments are ignored)
+        table_name = self._extract_table_name(sql, self.db_type)
 
         start_time = datetime.now()
         affected_rows = 0
@@ -276,42 +302,19 @@ class ConnectionHandler(ABC):
         else:
             return "UNKNOWN"
 
-    def _extract_table_name(self, sql: str) -> str:
-        """Extract table name from SQL statement
+    def _extract_table_name(self, sql: str, db_type: Optional[str] = None) -> str:
+        """Extract table name from SQL statement using the parsed AST
 
-        This is a simple implementation that works for basic SQL statements.
-        Subclasses may override this method to provide more accurate table name extraction.
+        Comments and formatting cannot spoof the extracted table name.
 
         Args:
             sql: SQL statement
+            db_type: Database type used to choose the parser dialect
 
         Returns:
-            str: Table name
+            str: Table name (upper-case), or "unknown_table"
         """
-        sql_type = self._get_sql_type(sql)
-        sql = sql.strip()
-
-        if sql_type == "INSERT":
-            # INSERT INTO table_name ...
-            match = sql.upper().split("INTO", 1)
-            if len(match) > 1:
-                table_part = match[1].strip().split(" ", 1)[0]
-                return table_part.strip('`"[]')
-        elif sql_type == "UPDATE":
-            # UPDATE table_name ...
-            match = sql.upper().split("UPDATE", 1)
-            if len(match) > 1:
-                table_part = match[1].strip().split(" ", 1)[0]
-                return table_part.strip('`"[]')
-        elif sql_type == "DELETE":
-            # DELETE FROM table_name ...
-            match = sql.upper().split("FROM", 1)
-            if len(match) > 1:
-                table_part = match[1].strip().split(" ", 1)[0]
-                return table_part.strip('`"[]')
-
-        # Default fallback
-        return "unknown_table"
+        return extract_table_name(sql, db_type or self.db_type)
 
     @abstractmethod
     async def get_table_description(self, table_name: str) -> str:
@@ -428,6 +431,7 @@ class ConnectionHandler(ABC):
             elif tool_name == "dbutils-explain-query":
                 if not sql:
                     raise ValueError(SQL_QUERY_REQUIRED_ERROR)
+                self._validate_read_only_sql(sql)
                 result = await self.explain_query(sql)
             else:
                 raise ValueError(f"Unknown tool: {tool_name}")
@@ -565,45 +569,30 @@ class ConnectionServer:
         else:
             return "UNKNOWN"
 
-    def _extract_table_name(self, sql: str) -> str:
-        """Extract table name from SQL statement
+    def _extract_table_name(self, sql: str, db_type: Optional[str] = None) -> str:
+        """Extract table name from SQL statement using the parsed AST
 
-        This is a simple implementation that works for basic SQL statements.
-        Handles multi-line SQL statements by normalizing whitespace.
+        Comments and formatting cannot spoof the extracted table name.
 
         Args:
             sql: SQL statement
+            db_type: Database type used to choose the parser dialect
 
         Returns:
-            str: Table name
+            str: Table name (upper-case), or "unknown_table"
         """
-        sql_type = self._get_sql_type(sql)
+        return extract_table_name(sql, db_type)
 
-        # 预处理SQL：规范化空白字符，将多行SQL转换为单行
-        # 将所有连续的空白字符（包括换行符、制表符等）替换为单个空格
-        normalized_sql = " ".join(sql.split())
+    def _get_db_type(self, connection: str) -> Optional[str]:
+        """Return the database type for a connection without opening it.
 
-        if sql_type == "INSERT":
-            # INSERT INTO table_name ...
-            match = normalized_sql.upper().split("INTO", 1)
-            if len(match) > 1:
-                table_part = match[1].strip().split(" ", 1)[0]
-                return table_part.strip('`"[]')
-        elif sql_type == "UPDATE":
-            # UPDATE table_name ...
-            match = normalized_sql.upper().split("UPDATE", 1)
-            if len(match) > 1:
-                table_part = match[1].strip().split(" ", 1)[0]
-                return table_part.strip('`"[]')
-        elif sql_type == "DELETE":
-            # DELETE FROM table_name ...
-            match = normalized_sql.upper().split("FROM", 1)
-            if len(match) > 1:
-                table_part = match[1].strip().split(" ", 1)[0]
-                return table_part.strip('`"[]')
-
-        # Default fallback
-        return "unknown_table"
+        Falls back to ``None`` when the configuration cannot be read; the
+        caller will report the configuration error through ``get_handler``.
+        """
+        try:
+            return self._get_config_or_raise(connection).get("type")
+        except (ConfigurationError, OSError, ValueError, yaml.YAMLError):
+            return None
 
     async def _check_write_permission(self, connection: str, table_name: str, operation_type: str) -> None:
         """检查写操作权限
@@ -1197,16 +1186,24 @@ class ConnectionServer:
             list[types.TextContent]: 查询结果
 
         Raises:
-            ConfigurationError: 如果SQL为空或非SELECT语句
+            ConfigurationError: 如果SQL为空、非SELECT语句或包含多条语句
         """
         if not sql:
             raise ConfigurationError(EMPTY_QUERY_ERROR)
 
-        # Only allow SELECT statements
-        if not sql.lower().startswith("select"):
-            raise ConfigurationError(SELECT_ONLY_ERROR)
+        # Validate single-statement read-only SQL before opening a connection.
+        try:
+            validate_read_only_sql(sql, self._get_db_type(connection))
+        except SQLValidationError as e:
+            raise ConfigurationError(str(e)) from e
 
         async with self.get_handler(connection) as handler:
+            # Re-validate with the handler's own dialect (covers mocked handlers
+            # and connections whose type could not be read above).
+            try:
+                validate_read_only_sql(sql, handler.db_type)
+            except SQLValidationError as e:
+                raise ConfigurationError(str(e)) from e
             result = await handler.execute_query(sql)
             return [types.TextContent(type="text", text=result)]
 
@@ -1252,6 +1249,10 @@ class ConnectionServer:
             raise ConfigurationError(EMPTY_QUERY_ERROR)
 
         async with self.get_handler(connection) as handler:
+            try:
+                validate_read_only_sql(sql, handler.db_type)
+            except SQLValidationError as e:
+                raise ConfigurationError(str(e)) from e
             result = await handler.execute_tool_query("dbutils-explain-query", sql=sql)
             return [types.TextContent(type="text", text=result)]
 
@@ -1291,20 +1292,24 @@ class ConnectionServer:
             raise ConfigurationError(EMPTY_QUERY_ERROR)
 
         async with self.get_handler(connection) as handler:
+            try:
+                validate_read_only_sql(sql, handler.db_type)
+            except SQLValidationError as e:
+                raise ConfigurationError(str(e)) from e
+
             # First get the execution plan
             explain_result = await handler.explain_query(sql)
 
             # Then execute the actual query to measure performance
             start_time = datetime.now()
-            if sql.lower().startswith("select"):
-                try:
-                    await handler.execute_query(sql)
-                except Exception as e:
-                    # If query fails, we still provide the execution plan
-                    self.send_log(
-                        LOG_LEVEL_ERROR,
-                        f"Query execution failed during analysis: {str(e)}",
-                    )
+            try:
+                await handler.execute_query(sql)
+            except Exception as e:
+                # If query fails, we still provide the execution plan
+                self.send_log(
+                    LOG_LEVEL_ERROR,
+                    f"Query execution failed during analysis: {str(e)}",
+                )
             duration = (datetime.now() - start_time).total_seconds()
 
             # Combine analysis results
@@ -1349,15 +1354,30 @@ class ConnectionServer:
         if confirmation != "CONFIRM_WRITE":
             raise ConfigurationError(WRITE_CONFIRMATION_REQUIRED_ERROR)
 
-        # 获取SQL类型和表名
+        # 获取SQL类型
         sql_type = self._get_sql_type(sql.strip())
         if sql_type not in ["INSERT", "UPDATE", "DELETE"]:
             raise ConfigurationError(UNSUPPORTED_WRITE_OPERATION_ERROR.format(operation=sql_type))
 
-        table_name = self._extract_table_name(sql)
-
         # 获取连接配置并验证写权限
         db_config = self._get_config_or_raise(connection)
+        db_type = db_config.get("type") if isinstance(db_config, dict) else None
+
+        # 只允许单条写语句，且语句类型必须与解析结果一致
+        try:
+            stmt = parse_single_statement(sql, db_type)
+        except SQLValidationError as e:
+            raise ConfigurationError(str(e)) from e
+        parsed_type = write_statement_type(stmt)
+        if parsed_type is None:
+            raise ConfigurationError(UNSUPPORTED_WRITE_OPERATION_ERROR.format(operation=sql_type))
+        sql_type = parsed_type
+
+        # 从解析后的语句提取真实目标表名，注释无法伪造表名
+        if db_type:
+            table_name = self._extract_table_name(sql, db_type)
+        else:
+            table_name = self._extract_table_name(sql)
         await self._check_write_permission(connection, table_name, sql_type)
 
         # 执行写操作

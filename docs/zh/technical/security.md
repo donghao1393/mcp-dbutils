@@ -63,8 +63,10 @@ flowchart LR
    - 没有可被利用的持久连接
 
 3. **只读操作**:
-   - 查询处理器强制执行严格的仅SELECT操作
-   - 不可能修改数据（无INSERT、UPDATE、DELETE）
+   - 查询工具通过 SQL 解析器（`sqlglot`）校验，仅接受单条只读语句
+   - 只读查询在只读事务与只读会话配置下执行
+   - 写操作（INSERT、UPDATE、DELETE）默认禁用，需显式配置 `writable: true`、表级 `write_permissions` 及 `CONFIRM_WRITE` 确认
+   - 最强的保护来自数据库层的最小权限账号：只读连接建议使用仅具备 SELECT 权限的数据库用户
 
 4. **配置分离**:
    - 连接详情隔离在单独的配置文件中
