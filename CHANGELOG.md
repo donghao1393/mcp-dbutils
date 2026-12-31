@@ -5,6 +5,13 @@
 
 * 修改文档中的Docker安装说明，添加获取项目代码步骤 ([#111](https://github.com/donghao1393/mcp-dbutils/issues/111)) ([e56805f](https://github.com/donghao1393/mcp-dbutils/commit/e56805fe01ae32e28c60cdeaf2458d936ee8ca15)), closes [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110)
 
+## [1.0.7](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.6...v1.0.7) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ci:** unset package-name so release-please recognizes merged release PRs ([06317ac](https://github.com/donghao1393/mcp-dbutils/commit/06317acd42c13df919d95ae0899307d02f012885)), closes [#131](https://github.com/donghao1393/mcp-dbutils/issues/131)
+
 ## [1.0.6](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.5...v1.0.6) (2026-12-31)
 
 
