@@ -118,14 +118,3 @@ async def sqlite_handler():
 4. **Mock External Dependencies**: Use unittest.mock to mock external dependencies
 5. **Test Error Cases**: Test error handling and edge cases
 6. **Parameterized Tests**: Use pytest.mark.parametrize to test multiple inputs
-
-## SonarCloud Integration
-
-Test results are automatically uploaded to SonarCloud for analysis. SonarCloud checks:
-
-- Code coverage
-- Test success rate
-- Code quality issues
-- Security vulnerabilities
-
-You can view test results and code quality reports on the [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=donghao1393_mcp-dbutils).

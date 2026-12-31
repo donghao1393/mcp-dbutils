@@ -3,7 +3,6 @@
 <!-- Insignias de estado del proyecto -->
 [![Estado de compilación](https://img.shields.io/github/workflow/status/donghao1393/mcp-dbutils/Quality%20Assurance?label=tests)](https://github.com/donghao1393/mcp-dbutils/actions)
 [![Cobertura](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/donghao1393/bdd0a63ec2a816539ff8c136ceb41e48/raw/coverage.json)](https://github.com/donghao1393/mcp-dbutils/actions)
-[![Estado de Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=donghao1393_mcp-dbutils&metric=alert_status)](https://sonarcloud.io/dashboard?id=donghao1393_mcp-dbutils)
 
 <!-- Insignias de versión e instalación -->
 [![Versión de PyPI](https://img.shields.io/pypi/v/mcp-dbutils)](https://pypi.org/project/mcp-dbutils/)
@@ -101,7 +100,6 @@ Para descripciones detalladas y ejemplos de uso de estas herramientas, consulta 
 - [Arquitectura de seguridad](docs/es/technical/security.md) - Características de seguridad y mecanismos de protección
 - [Guía de desarrollo](docs/es/technical/development.md) - Calidad del código y flujo de trabajo de desarrollo
 - [Guía de pruebas](docs/es/technical/testing.md) - Marco de pruebas y mejores prácticas
-- [Integración con SonarCloud](docs/es/technical/sonarcloud-integration.md) - Guía de integración de SonarCloud y IA
 
 ### Documentación de ejemplos
 - [Ejemplos de SQLite](docs/es/examples/sqlite-examples.md) - Ejemplos de operaciones de base de datos SQLite

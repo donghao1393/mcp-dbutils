@@ -6,26 +6,13 @@ This document provides detailed information about the development process, code 
 
 ## Code Quality
 
-### Quality Gates
-We use SonarCloud to maintain high code quality standards. All pull requests must pass the following quality gates:
-
-- Code Coverage: ≥ 80%
-- Code Quality:
-  * No blocking or critical issues
-  * Fewer than 10 major issues
-  * Code duplication < 3%
-- Security:
-  * No security vulnerabilities
-  * No security hotspots
-
 ### Automated Checks
 Our CI/CD pipeline automatically performs:
 1. Complete test suite execution
-2. Code coverage analysis
-3. SonarCloud static code analysis
-4. Quality gate validation
+2. Code coverage analysis (target: ≥ 80%)
+3. Ruff code style verification
 
-Pull requests that don't meet these standards will automatically be blocked from merging.
+Pull requests should pass these checks before merging.
 
 ### Code Style
 
@@ -120,11 +107,6 @@ pre-commit run --all-files
 pytest --cov=src/mcp_dbutils --cov-report=xml:coverage.xml tests/
 ```
 
-#### Other Development Tools
-
-1. Use SonarLint in your IDE to catch issues early
-2. View SonarCloud analysis in PR comments
-
 ### Common Issues
 
 #### How to Ignore Specific Rules?
@@ -170,13 +152,11 @@ Each PR triggers the following automated checks:
 1. **Code Style Verification**: Uses Ruff to verify code adheres to project style guidelines
 2. **Unit Tests**: Runs all tests to ensure functionality works as expected
 3. **Code Coverage**: Ensures test coverage meets requirements
-4. **SonarCloud Analysis**: Performs in-depth code quality and security analysis
 
 #### How to View CI Results
 
 1. Check the "Checks" tab on the GitHub PR page
 2. Click on specific checks to view detailed information
-3. For SonarCloud analysis, click the link to view the full report
 
 ## Version Updates
 

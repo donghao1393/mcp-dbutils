@@ -43,7 +43,6 @@
 | docs/zh/technical/security.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/zh/technical/development.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/zh/technical/testing.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
-| docs/zh/technical/sonarcloud-integration.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/zh/examples/sqlite-examples.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/zh/examples/postgresql-examples.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/zh/examples/mysql-examples.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
@@ -59,7 +58,6 @@
 | docs/en/technical/security.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/en/technical/development.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/en/technical/testing.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
-| docs/en/technical/sonarcloud-integration.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/en/examples/sqlite-examples.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/en/examples/postgresql-examples.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |
 | docs/en/examples/mysql-examples.md | ✅ | ✅ | ✅ | ✅ | ✅ | 无 |

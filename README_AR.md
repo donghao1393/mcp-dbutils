@@ -5,7 +5,6 @@
 <!-- شارات حالة المشروع -->
 [![حالة البناء](https://img.shields.io/github/workflow/status/donghao1393/mcp-dbutils/Quality%20Assurance?label=tests)](https://github.com/donghao1393/mcp-dbutils/actions)
 [![التغطية](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/donghao1393/bdd0a63ec2a816539ff8c136ceb41e48/raw/coverage.json)](https://github.com/donghao1393/mcp-dbutils/actions)
-[![حالة بوابة الجودة](https://sonarcloud.io/api/project_badges/measure?project=donghao1393_mcp-dbutils&metric=alert_status)](https://sonarcloud.io/dashboard?id=donghao1393_mcp-dbutils)
 
 <!-- شارات الإصدار والتثبيت -->
 [![إصدار PyPI](https://img.shields.io/pypi/v/mcp-dbutils)](https://pypi.org/project/mcp-dbutils/)
@@ -103,7 +102,6 @@
 - [هندسة الأمان](docs/ar/technical/security.md) - ميزات الأمان وآليات الحماية
 - [دليل التطوير](docs/ar/technical/development.md) - جودة الكود وسير عمل التطوير
 - [دليل الاختبار](docs/ar/technical/testing.md) - إطار الاختبار وأفضل الممارسات
-- [تكامل SonarCloud](docs/ar/technical/sonarcloud-integration.md) - دليل تكامل SonarCloud والذكاء الاصطناعي
 
 ### توثيق الأمثلة
 - [أمثلة SQLite](docs/ar/examples/sqlite-examples.md) - أمثلة عمليات قاعدة بيانات SQLite

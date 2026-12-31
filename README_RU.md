@@ -3,7 +3,6 @@
 <!-- Значки состояния проекта -->
 [![Статус сборки](https://img.shields.io/github/workflow/status/donghao1393/mcp-dbutils/Quality%20Assurance?label=tests)](https://github.com/donghao1393/mcp-dbutils/actions)
 [![Покрытие](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/donghao1393/bdd0a63ec2a816539ff8c136ceb41e48/raw/coverage.json)](https://github.com/donghao1393/mcp-dbutils/actions)
-[![Статус Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=donghao1393_mcp-dbutils&metric=alert_status)](https://sonarcloud.io/dashboard?id=donghao1393_mcp-dbutils)
 
 <!-- Значки версии и установки -->
 [![Версия PyPI](https://img.shields.io/pypi/v/mcp-dbutils)](https://pypi.org/project/mcp-dbutils/)
@@ -101,7 +100,6 @@ MCP Database Utilities предоставляет несколько инстр�
 - [Архитектура безопасности](docs/ru/technical/security.md) - Функции безопасности и механизмы защиты
 - [Руководство по разработке](docs/ru/technical/development.md) - Качество кода и рабочий процесс разработки
 - [Руководство по тестированию](docs/ru/technical/testing.md) - Фреймворк тестирования и лучшие практики
-- [Интеграция с SonarCloud](docs/ru/technical/sonarcloud-integration.md) - Руководство по интеграции SonarCloud и ИИ
 
 ### Документация с примерами
 - [Примеры SQLite](docs/ru/examples/sqlite-examples.md) - Примеры операций с базой данных SQLite
