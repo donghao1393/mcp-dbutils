@@ -5,6 +5,13 @@
 
 * 修改文档中的Docker安装说明，添加获取项目代码步骤 ([#111](https://github.com/donghao1393/mcp-dbutils/issues/111)) ([e56805f](https://github.com/donghao1393/mcp-dbutils/commit/e56805fe01ae32e28c60cdeaf2458d936ee8ca15)), closes [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110)
 
+## [1.1.0](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.7...v1.1.0) (2026-12-31)
+
+
+### Features
+
+* **oracle:** add Oracle Database support ([da77c9b](https://github.com/donghao1393/mcp-dbutils/commit/da77c9b40ae951b69eb3b3bfada2553b39d89c9c)), closes [#147](https://github.com/donghao1393/mcp-dbutils/issues/147)
+
 ## [1.0.7](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.6...v1.0.7) (2026-12-31)
 
 
