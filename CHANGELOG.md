@@ -5,6 +5,13 @@
 
 * 修改文档中的Docker安装说明，添加获取项目代码步骤 ([#111](https://github.com/donghao1393/mcp-dbutils/issues/111)) ([e56805f](https://github.com/donghao1393/mcp-dbutils/commit/e56805fe01ae32e28c60cdeaf2458d936ee8ca15)), closes [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110) [#110](https://github.com/donghao1393/mcp-dbutils/issues/110)
 
+## [1.0.6](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.5...v1.0.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* **security:** reject stacked statements and spoofed table names ([6e48281](https://github.com/donghao1393/mcp-dbutils/commit/6e48281227534cdc0536ace733540bd09fbf7244))
+
 ## [1.0.5](https://github.com/donghao1393/mcp-dbutils/compare/v1.0.4...v1.0.5) (2026-11-14)
 
 
