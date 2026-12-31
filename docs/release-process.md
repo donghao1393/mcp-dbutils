@@ -121,7 +121,7 @@ English detailed description:
 二、第二点中文说明——与英文第二条逐条对应
 ```
 
-- 英文 Conventional Commits 标题；类型与 scope 决定 release-please 是否发版：`fix` / `feat` 会触发版本 bump（`fix(ci)` 也会，因为类型是 `fix`）；`chore` / `ci` / `docs` / `test` 不触发。
+- 英文 Conventional Commits 标题；类型与 scope 决定 release-please 是否发版（python 策略默认 changelog 分区）：`fix` / `feat` / `docs` 等可见分区的类型会触发版本 bump（`fix(ci)` 也会，因为类型是 `fix`；`docs` 作为 Documentation 触发 patch，实测产生了 1.0.8 候选 PR #141）；`chore` / `ci` / `test` / `build` / `style` / `refactor` 在默认配置中为 hidden，不触发 bump（实测 `chore(ci)` 未进入 1.0.7 候选）。
 - 中文标题映射：`fix:` → `修复：`，`feat:` → `特性：`，`chore:` → `维护：`，`docs:` → `文档：`。
 - 中英文条目数量对等、逐条对应。
 - **禁止 `Co-Authored-By` 或任何 AI 署名**；提交前自查提交信息中不含 `Co-Authored-By`、`Claude`、`Anthropic` 等。
@@ -161,7 +161,7 @@ gh pr view <PR号> --repo donghao1393/mcp-dbutils --json state,mergeCommit
 
 ## 3. 发布新版本（Release Please → PyPI）
 
-触发条件：合入 main 的 `fix` / `feat` 等可发布提交会让 `Release Please` workflow（`.github/workflows/release.yml`，监听 `push: main`）创建或更新 release PR。
+触发条件：合入 main 的 `fix` / `feat` / `docs` 等可发布提交会让 `Release Please` workflow（`.github/workflows/release.yml`，监听 `push: main`）创建或更新 release PR。
 
 ### 3.1 找到/等待 release PR
 
@@ -173,7 +173,8 @@ gh pr list --repo donghao1393/mcp-dbutils --state open \
 
 - 分支名固定为 `release-please--branches--main`，标题通常是 `chore: release main`，版本号写在 body 的 `<summary>` 里（如 `1.0.7`）。
 - 检查 diff：只应改动 `.release-please-manifest.json`、`CHANGELOG.md`、`pyproject.toml`，版本号正确。
-- **不要随意关闭 release PR**：关闭后只要仍有未发布的 `fix`/`feat` 提交，下一次 push 会重新创建（实例：#133 关闭后因 `fix(ci)` 未发布而在下次 push 变成 #136）。可以先留着，等下一次变更累计进去再发布。
+- **不要随意关闭 release PR**：关闭后只要仍有未发布的 `fix`/`feat`/`docs` 提交，下一次 push 会重新创建（实例：#133 关闭后因 `fix(ci)` 未发布而在下次 push 变成 #136）。可以先留着，等下一次变更累计进去再发布。
+- 注意：`docs` 类型提交同样会触发 patch 版本候选（实例：文档 PR #140 合并后出现 1.0.8 候选 PR #141）；如果不打算为纯文档变更发版，保持该 PR 打开即可，或在 `release-please-config.json` 的 `changelog-sections` 中将 `docs` 设为 `hidden`。
 - release PR 上的 `autorelease: pending` 标签会在 release 真正创建后由 release-please 改为 `autorelease: tagged`；若手工创建 release，需要手动换标签，否则后续可能触发 `untagged, merged release PRs outstanding`。
 
 ### 3.2 批准 bot 创建的 CI 运行（`action_required`）
